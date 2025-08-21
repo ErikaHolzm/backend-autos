@@ -1,0 +1,11 @@
+# Ignorar archivo de variables de entorno
+.env
+
+# Ignorar carpetas de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Ignorar entorno virtual (si tenés)
+venv/
+env/

@@ -2,6 +2,7 @@ from flask import Flask
 import mysql.connector
 from routes.usuarios import usuarios_bp  # tu blueprint
 from routes.autos import autos_bp
+from routes.reservas import reservas_bp
 from dotenv import load_dotenv
 import os
 
@@ -26,6 +27,7 @@ def home():
 # Registrar blueprints
 app.register_blueprint(usuarios_bp)
 app.register_blueprint(autos_bp)
+app.register_blueprint(reservas_bp)
 
 if __name__ == '__main__':
     app.run(debug=True)

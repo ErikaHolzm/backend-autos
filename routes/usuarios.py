@@ -4,6 +4,8 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import jwt
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from middlewares.roles import rol_required
+
 
 usuarios_bp = Blueprint('usuarios_bp', __name__)
 
@@ -12,8 +14,15 @@ def token_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         token = None
-        if 'x-access-token' in request.headers:
-            token = request.headers['x-access-token']
+
+        # Revisar Authorization: Bearer <token>
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            token = auth_header.split(" ")[1]
+
+        # Revisar x-access-token
+        if not token:
+            token = request.headers.get("x-access-token")
 
         if not token:
             return jsonify({"error": "Token faltante"}), 401
@@ -28,6 +37,7 @@ def token_required(f):
 
         return f(*args, **kwargs)
     return decorated
+
 
 
 # Registrar usuario
@@ -89,6 +99,7 @@ def login():
             payload = {
                 "id": usuario['id'],
                 "email": usuario['email'],
+                "rol": usuario["rol"],
                 "exp": datetime.now(timezone.utc) + timedelta(hours=1)
             }
             token = jwt.encode(payload, current_app.config['SECRET_KEY'], algorithm="HS256")
@@ -99,7 +110,7 @@ def login():
                 "email": usuario["email"]
             }
 
-            return jsonify({"mensaje": "Login exitoso", "usuario": usuario_sin_contrasena, "token": token})
+            return jsonify({"mensaje": "Login exitoso", "usuario": usuario_sin_contrasena, "token": token, "rol": usuario["rol"]})
         else:
             return jsonify({"error": "Email o contraseña incorrectos"}), 401
 
@@ -107,11 +118,10 @@ def login():
         return jsonify({"error": str(e)}), 500
 
 
-# Listar usuarios (requiere token)
-
+# Listar usuarios (solo admin)
 @usuarios_bp.route('/usuarios', methods=['GET'])
-@token_required
-def listar_usuarios(current_user):
+@rol_required(["admin"])   # 👈 ahora solo los admin acceden
+def listar_usuarios():
     try:
         conn = mysql.connector.connect(
             host=current_app.config['MYSQL_DATABASE_HOST'],
@@ -127,3 +137,4 @@ def listar_usuarios(current_user):
         return jsonify(usuarios)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+

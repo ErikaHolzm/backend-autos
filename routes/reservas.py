@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request, current_app
 import mysql.connector
 from middlewares.roles import token_required, rol_required  # token_required para usuarios, rol_required para admin
+from datetime import datetime, date
 
 reservas_bp = Blueprint('reservas_bp', __name__)
 
@@ -21,6 +22,14 @@ def crear_reserva(usuario):
             database=current_app.config['MYSQL_DATABASE_DB']
         )
         cursor = conn.cursor()
+
+         # ---------------- Validar fechas pasadas ----------------
+        fecha_inicio_dt = datetime.strptime(fecha_inicio, "%Y-%m-%d").date()
+        fecha_fin_dt = datetime.strptime(fecha_fin, "%Y-%m-%d").date()
+        hoy = date.today()
+
+        if fecha_inicio_dt < hoy or fecha_fin_dt < hoy:
+            return jsonify({"error": "No se puede reservar con fechas pasadas"}), 400
 
         # Validar si el auto ya tiene reserva activa que se solape
         cursor.execute("""

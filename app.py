@@ -1,4 +1,5 @@
 from flask import Flask
+from flask_cors import CORS
 import mysql.connector
 from routes.usuarios import usuarios_bp  # tu blueprint
 from routes.autos import autos_bp
@@ -8,9 +9,8 @@ import os
 
 # Cargar las variables del .env
 load_dotenv()
-
-
-app = Flask(__name__)
+app = Flask(__name__)  # <-- primero creamos la app
+CORS(app) 
 
 # Configuración de MySQL sin contraseña
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')

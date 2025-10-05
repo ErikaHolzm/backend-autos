@@ -120,7 +120,7 @@ def login():
 
 # Listar usuarios (solo admin)
 @usuarios_bp.route('/usuarios', methods=['GET'])
-@rol_required(["admin"])   # 👈 ahora solo los admin acceden
+@rol_required(["admin"]) 
 def listar_usuarios():
     try:
         conn = mysql.connector.connect(

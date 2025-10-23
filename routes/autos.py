@@ -24,6 +24,32 @@ def listar_autos():
         print("Error interno:", e)
         return jsonify({"error": str(e)}), 500
 
+
+# ---------------- Obtener auto por id (usuarios y admin) ----------------
+@autos_bp.route('/autos/<int:id>', methods=['GET'])
+def obtener_auto(id):
+    try:
+        conn = mysql.connector.connect(
+            host=current_app.config['MYSQL_DATABASE_HOST'],
+            user=current_app.config['MYSQL_DATABASE_USER'],
+            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
+            database=current_app.config['MYSQL_DATABASE_DB']
+        )
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM autos WHERE id=%s AND activo=1", (id,))
+        auto = cursor.fetchone()
+        cursor.close()
+        conn.close()
+
+        if not auto:
+            return jsonify({"error": "Auto no encontrado"}), 404
+
+        return jsonify(auto)
+
+    except Exception as e:
+        print("Error interno:", e)
+        return jsonify({"error": str(e)}), 500
+
 # ---------------- Crear auto (solo admin) ----------------
 @autos_bp.route('/autos', methods=['POST'])
 @rol_required(["admin"])

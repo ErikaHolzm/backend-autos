@@ -144,11 +144,20 @@ def listar_todas_reservas():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute("""
-            SELECT reservas.id, reservas.id_usuario, usuarios.nombre AS usuario, reservas.id_auto, autos.marca, autos.modelo, autos.ano, autos.precio, reservas.fecha_inicio, reservas.fecha_fin
-            FROM reservas
-            JOIN usuarios ON reservas.id_usuario = usuarios.id
-            JOIN autos ON reservas.id_auto = autos.id
-            WHERE reservas.activo=1
+            SELECT 
+                r.id AS id_reserva,
+                u.nombre AS cliente,
+                a.marca,
+                a.modelo,
+                a.ano,
+                r.fecha_inicio,
+                r.fecha_fin,
+                a.precio AS precio_por_dia
+            FROM reservas r
+            JOIN usuarios u ON r.id_usuario = u.id
+            JOIN autos a ON r.id_auto = a.id
+            WHERE r.activo = 1
+            ORDER BY r.fecha_inicio DESC
         """)
 
         reservas = cursor.fetchall()
@@ -160,6 +169,7 @@ def listar_todas_reservas():
     except Exception as e:
         print("Error interno:", e)
         return jsonify({"error": str(e)}), 500
+
 # ---------------- Historial de reservas propias (usuarios) ----------------
 @reservas_bp.route('/reservas/historial', methods=['GET'])
 @token_required
@@ -245,4 +255,42 @@ def historial_todas_reservas():
         print("Error interno:", e)
         return jsonify({"error": str(e)}), 500
 
+# ---------------- Simular pago y crear reserva ----------------
+@reservas_bp.route('/checkout', methods=['POST'])
+@token_required
+def checkout(usuario):
+    try:
+        data = request.get_json()
+        auto_id = data.get("auto_id")
+        fecha_inicio = data.get("fecha_inicio")
+        fecha_fin = data.get("fecha_fin")
+        metodo_pago = data.get("metodo_pago")
+
+        if not all([auto_id, fecha_inicio, fecha_fin, metodo_pago]):
+            return jsonify({"error": "Faltan datos necesarios"}), 400
+
+        # Conexión a DB
+        conn = mysql.connector.connect(
+            host=current_app.config['MYSQL_DATABASE_HOST'],
+            user=current_app.config['MYSQL_DATABASE_USER'],
+            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
+            database=current_app.config['MYSQL_DATABASE_DB']
+        )
+        cursor = conn.cursor()
+
+        # Insertar reserva simulando pago exitoso
+        cursor.execute("""
+            INSERT INTO reservas (id_usuario, id_auto, fecha_inicio, fecha_fin, activo)
+            VALUES (%s, %s, %s, %s, 1)
+        """, (usuario['id'], auto_id, fecha_inicio, fecha_fin))
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return jsonify({"msg": "Pago simulado y reserva creada con éxito"}), 201
+
+    except Exception as e:
+        print("Error interno:", e)
+        return jsonify({"error": str(e)}), 500
 

@@ -6,21 +6,24 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 from middlewares.roles import rol_required
 
-
+# ✅ Definir el blueprint ANTES de usarlo
 usuarios_bp = Blueprint('usuarios_bp', __name__)
 
 
+# ---------------------
+# Middleware para verificar token
+# ---------------------
 def token_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         token = None
 
-        # Revisar Authorization: Bearer <token>
+        # Revisar si viene en Authorization: Bearer <token>
         auth_header = request.headers.get("Authorization")
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header.split(" ")[1]
 
-        # Revisar x-access-token
+        # Revisar si viene en x-access-token
         if not token:
             token = request.headers.get("x-access-token")
 
@@ -39,9 +42,9 @@ def token_required(f):
     return decorated
 
 
-
+# ---------------------
 # Registrar usuario
-
+# ---------------------
 @usuarios_bp.route('/usuarios', methods=['POST'])
 def agregar_usuario():
     data = request.get_json()
@@ -49,7 +52,7 @@ def agregar_usuario():
     email = data.get('email')
     contrasena = data.get('contrasena')
 
-    if len(contrasena) < 10:
+    if not contrasena or len(contrasena) < 10:
         return jsonify({"error": "La contraseña debe tener al menos 10 caracteres"}), 400
 
     contrasena_hash = generate_password_hash(contrasena)
@@ -63,8 +66,8 @@ def agregar_usuario():
         )
         cursor = conn.cursor()
         cursor.execute(
-            "INSERT INTO usuarios (nombre, email, contrasena) VALUES (%s, %s, %s)",
-            (nombre, email, contrasena_hash)
+            "INSERT INTO usuarios (nombre, email, contrasena, rol) VALUES (%s, %s, %s, %s)",
+            (nombre, email, contrasena_hash, "cliente")  # por defecto "cliente"
         )
         conn.commit()
         cursor.close()
@@ -74,8 +77,9 @@ def agregar_usuario():
         return jsonify({"error": str(e)}), 500
 
 
+# ---------------------
 # Login con JWT
-
+# ---------------------
 @usuarios_bp.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
@@ -107,10 +111,16 @@ def login():
             usuario_sin_contrasena = {
                 "id": usuario["id"],
                 "nombre": usuario["nombre"],
-                "email": usuario["email"]
+                "email": usuario["email"],
+                "rol": usuario["rol"]
             }
 
-            return jsonify({"mensaje": "Login exitoso", "usuario": usuario_sin_contrasena, "token": token, "rol": usuario["rol"]})
+            return jsonify({
+                "mensaje": "Login exitoso",
+                "usuario": usuario_sin_contrasena,
+                "token": token,
+                "rol": usuario["rol"]
+            })
         else:
             return jsonify({"error": "Email o contraseña incorrectos"}), 401
 
@@ -118,9 +128,11 @@ def login():
         return jsonify({"error": str(e)}), 500
 
 
+# ---------------------
 # Listar usuarios (solo admin)
+# ---------------------
 @usuarios_bp.route('/usuarios', methods=['GET'])
-@rol_required(["admin"]) 
+@rol_required(["admin"])
 def listar_usuarios():
     try:
         conn = mysql.connector.connect(
@@ -130,11 +142,12 @@ def listar_usuarios():
             database=current_app.config['MYSQL_DATABASE_DB']
         )
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT id, nombre, email FROM usuarios")
+        cursor.execute("SELECT id, nombre, email, rol FROM usuarios")
         usuarios = cursor.fetchall()
         cursor.close()
         conn.close()
         return jsonify(usuarios)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
 

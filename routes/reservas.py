@@ -5,7 +5,7 @@ from datetime import datetime, date
 
 reservas_bp = Blueprint('reservas_bp', __name__)
 
-# ---------------- Crear reserva (usuarios) con validación ----------------
+
 @reservas_bp.route('/reservas', methods=['POST'])
 @token_required
 def crear_reserva(usuario):
@@ -23,7 +23,7 @@ def crear_reserva(usuario):
         )
         cursor = conn.cursor()
 
-         # ---------------- Validar fechas pasadas ----------------
+        
         fecha_inicio_dt = datetime.strptime(fecha_inicio, "%Y-%m-%d").date()
         fecha_fin_dt = datetime.strptime(fecha_fin, "%Y-%m-%d").date()
         hoy = date.today()
@@ -31,7 +31,7 @@ def crear_reserva(usuario):
         if fecha_inicio_dt < hoy or fecha_fin_dt < hoy:
             return jsonify({"error": "No se puede reservar con fechas pasadas"}), 400
 
-        # Validar si el auto ya tiene reserva activa que se solape
+        
         cursor.execute("""
             SELECT COUNT(*) 
             FROM reservas
@@ -67,7 +67,7 @@ def crear_reserva(usuario):
         return jsonify({"error": str(e)}), 500
 
 
-# ---------------- Listar reservas propias (usuarios) ----------------
+
 @reservas_bp.route('/reservas', methods=['GET'])
 @token_required
 def listar_reservas(usuario):
@@ -100,7 +100,7 @@ def listar_reservas(usuario):
         return jsonify({"error": str(e)}), 500
 
 
-# ---------------- Cancelar reserva (usuarios, borrado lógico) ----------------
+
 @reservas_bp.route('/reservas/<int:id>', methods=['PUT'])
 @token_required
 def cancelar_reserva(usuario, id):
@@ -130,7 +130,7 @@ def cancelar_reserva(usuario, id):
         return jsonify({"error": str(e)}), 500
 
 
-# ---------------- Listar todas las reservas (solo admin) ----------------
+
 @reservas_bp.route('/reservas/admin', methods=['GET'])
 @rol_required(["admin"])
 def listar_todas_reservas():
@@ -170,7 +170,7 @@ def listar_todas_reservas():
         print("Error interno:", e)
         return jsonify({"error": str(e)}), 500
 
-# ---------------- Historial de reservas propias (usuarios) ----------------
+
 @reservas_bp.route('/reservas/historial', methods=['GET'])
 @token_required
 def historial_reservas(usuario):
@@ -201,7 +201,7 @@ def historial_reservas(usuario):
     except Exception as e:
         print("Error interno:", e)
         return jsonify({"error": str(e)}), 500
-# ---------------- Historial de reservas (solo admin, con filtros opcionales) ----------------
+
 @reservas_bp.route('/reservas/admin/historial', methods=['GET'])
 @rol_required(["admin"])
 def historial_todas_reservas():
@@ -255,7 +255,7 @@ def historial_todas_reservas():
         print("Error interno:", e)
         return jsonify({"error": str(e)}), 500
 
-# ---------------- Simular pago y crear reserva ----------------
+
 @reservas_bp.route('/checkout', methods=['POST'])
 @token_required
 def checkout(usuario):

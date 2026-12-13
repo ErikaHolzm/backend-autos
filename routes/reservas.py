@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request, current_app
 import mysql.connector
+from db import get_connection
 from middlewares.roles import token_required, rol_required  # token_required para usuarios, rol_required para admin
 from datetime import datetime, date
 
@@ -15,12 +16,7 @@ def crear_reserva(usuario):
         fecha_inicio = data.get("fecha_inicio")
         fecha_fin = data.get("fecha_fin")
 
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor()
 
         
@@ -72,12 +68,7 @@ def crear_reserva(usuario):
 @token_required
 def listar_reservas(usuario):
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute("""
@@ -105,12 +96,7 @@ def listar_reservas(usuario):
 @token_required
 def cancelar_reserva(usuario, id):
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor()
 
         cursor.execute("""
@@ -135,12 +121,7 @@ def cancelar_reserva(usuario, id):
 @rol_required(["admin"])
 def listar_todas_reservas():
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute("""
@@ -175,12 +156,7 @@ def listar_todas_reservas():
 @token_required
 def historial_reservas(usuario):
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute("""
@@ -206,12 +182,7 @@ def historial_reservas(usuario):
 @rol_required(["admin"])
 def historial_todas_reservas():
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         # Leer filtros opcionales desde query params
@@ -270,12 +241,7 @@ def checkout(usuario):
             return jsonify({"error": "Faltan datos necesarios"}), 400
 
         # Conexión a DB
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor()
 
         # Insertar reserva simulando pago exitoso

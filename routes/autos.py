@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, current_app, request
 import mysql.connector
+from db import get_connection
 from middlewares.roles import rol_required
 
 autos_bp = Blueprint('autos_bp', __name__)
@@ -14,12 +15,7 @@ def listar_autos():
         fecha_fin = request.args.get("fechaFin")
 
         #  Conectar DB
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
 
         #  Autos activos
@@ -64,12 +60,7 @@ def listar_autos():
 @autos_bp.route('/autos/<int:id>', methods=['GET'])
 def obtener_auto(id):
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
         cursor.execute("SELECT * FROM autos WHERE id=%s AND activo=1", (id,))
         auto = cursor.fetchone()
@@ -99,12 +90,7 @@ def crear_auto():
         imagen_url = data.get("imagen_url")
         disponible = data.get("disponible", 1)
 
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("""
             INSERT INTO autos (marca, modelo, ano, precio, ubicacion, imagen_url, disponible, activo)
@@ -133,12 +119,7 @@ def editar_auto(id):
         ano = data.get("ano")
         precio = data.get("precio")
 
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("""
             UPDATE autos
@@ -161,12 +142,7 @@ def editar_auto(id):
 @rol_required(["admin"])
 def desactivar_auto(id):
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("UPDATE autos SET activo=0 WHERE id=%s", (id,))
         conn.commit()

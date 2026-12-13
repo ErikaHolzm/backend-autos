@@ -1,0 +1,7 @@
+# Nunca subir a Vercel: secretos, entorno virtual de Python y archivos generados.
+.env
+venv/
+env/
+__pycache__/
+*.pyc
+.env*

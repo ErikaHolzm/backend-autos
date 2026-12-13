@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify, current_app
 import mysql.connector
+from db import get_connection
 from werkzeug.security import generate_password_hash, check_password_hash
 import jwt
 from datetime import datetime, timedelta, timezone
@@ -58,12 +59,7 @@ def agregar_usuario():
     contrasena_hash = generate_password_hash(contrasena)
 
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO usuarios (nombre, email, contrasena, rol) VALUES (%s, %s, %s, %s)",
@@ -87,12 +83,7 @@ def login():
     contrasena = data.get('contrasena')
 
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
         cursor.execute("SELECT * FROM usuarios WHERE email = %s", (email,))
         usuario = cursor.fetchone()
@@ -135,12 +126,7 @@ def login():
 @rol_required(["admin"])
 def listar_usuarios():
     try:
-        conn = mysql.connector.connect(
-            host=current_app.config['MYSQL_DATABASE_HOST'],
-            user=current_app.config['MYSQL_DATABASE_USER'],
-            password=current_app.config['MYSQL_DATABASE_PASSWORD'],
-            database=current_app.config['MYSQL_DATABASE_DB']
-        )
+        conn = get_connection()
         cursor = conn.cursor(dictionary=True)
         cursor.execute("SELECT id, nombre, email, rol FROM usuarios")
         usuarios = cursor.fetchall()

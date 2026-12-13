@@ -12,3 +12,6 @@ env/
 
 # Cualquier archivo de variables (.env, .env.tidb, etc.)
 .env*
+
+.vercel
+.env*

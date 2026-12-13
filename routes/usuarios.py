@@ -1,3 +1,4 @@
+import re
 from flask import Blueprint, request, jsonify, current_app
 import mysql.connector
 from db import get_connection
@@ -48,12 +49,17 @@ def token_required(f):
 # ---------------------
 @usuarios_bp.route('/usuarios', methods=['POST'])
 def agregar_usuario():
-    data = request.get_json()
-    nombre = data.get('nombre')
-    email = data.get('email')
-    contrasena = data.get('contrasena')
+    data = request.get_json(silent=True) or {}
+    nombre = (data.get('nombre') or '').strip()
+    # El email se guarda sin espacios y en minúsculas: "Ana@Mail.com " y "ana@mail.com" son la misma cuenta.
+    email = (data.get('email') or '').strip().lower()
+    contrasena = data.get('contrasena') or ''
 
-    if not contrasena or len(contrasena) < 10:
+    if not nombre:
+        return jsonify({"error": "Ingresá tu nombre"}), 400
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return jsonify({"error": "Ingresá un email válido"}), 400
+    if len(contrasena) < 10:
         return jsonify({"error": "La contraseña debe tener al menos 10 caracteres"}), 400
 
     contrasena_hash = generate_password_hash(contrasena)
@@ -61,6 +67,12 @@ def agregar_usuario():
     try:
         conn = get_connection()
         cursor = conn.cursor()
+        # Antes se podían crear dos cuentas con el mismo email.
+        cursor.execute("SELECT id FROM usuarios WHERE email = %s LIMIT 1", (email,))
+        if cursor.fetchone():
+            cursor.close()
+            conn.close()
+            return jsonify({"error": "Ya existe una cuenta con ese email"}), 409
         cursor.execute(
             "INSERT INTO usuarios (nombre, email, contrasena, rol) VALUES (%s, %s, %s, %s)",
             (nombre, email, contrasena_hash, "cliente")  # por defecto "cliente"
@@ -68,9 +80,11 @@ def agregar_usuario():
         conn.commit()
         cursor.close()
         conn.close()
-        return jsonify({"mensaje": "Usuario agregado correctamente"})
+        return jsonify({"mensaje": "Usuario agregado correctamente"}), 201
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        # El detalle queda en el log del servidor; al usuario no se le muestran errores internos de la base.
+        current_app.logger.exception(e)
+        return jsonify({"error": "No se pudo crear la cuenta. Probá de nuevo más tarde."}), 500
 
 
 # ---------------------
@@ -79,8 +93,8 @@ def agregar_usuario():
 @usuarios_bp.route('/login', methods=['POST'])
 def login():
     data = request.get_json()
-    email = data.get('email')
-    contrasena = data.get('contrasena')
+    email = (data.get('email') or '').strip().lower()
+    contrasena = data.get('contrasena') or ''
 
     try:
         conn = get_connection()
